@@ -1,0 +1,47 @@
+{
+  "name": "esp32-ota-server",
+  "version": "1.0.0",
+  "description": "Server to store ota updates for esp32",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": "^22.17.1"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "nodemon --watch src --ext ts,ejs,json --exec \"npm run build && node dist/index.js\"",
+    "build-ts": "tsc && npm run replace-ts-paths && cp -r src/views dist/",
+    "build": "npm run build-ts",
+    "replace-ts-paths": "tscpaths -p tsconfig.json -s ./src -o ./dist > /dev/null",
+    "start": "node dist/index.js",
+    "watch-ts": "tsc-watch --onSuccess \"npm run replace-ts-paths\""
+  },
+  "author": "Oleh Biriukov",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.2.2",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-basic-auth": "^1.2.1",
+    "fs-extra": "^11.3.1",
+    "multer": "^2.0.2",
+    "semver": "^7.7.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/fs-extra": "^11.0.4",
+    "@types/multer": "^2.0.0",
+    "@types/semver": "^7.7.1",
+    "nodemon": "^3.1.10",
+    "prettier": "^3.6.2",
+    "ts-node": "^10.9.2",
+    "tsc-watch": "^7.1.1",
+    "tscpaths": "^0.0.9",
+    "typescript": "^5.9.2"
+  },
+  "overrides": {
+    "fast-glob": "3.2.11",
+    "execa": "^5.1.1",
+    "sha.js": "^2.4.12"
+  }
+}

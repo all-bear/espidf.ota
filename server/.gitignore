@@ -1,0 +1,6 @@
+node_modules
+firmwares/*
+!firmwares/.gitkeep
+.env
+dist
+.idea

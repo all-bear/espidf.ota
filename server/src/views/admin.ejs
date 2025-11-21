@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OTA Firmware Manager</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #333; }
+        ul { list-style: none; padding: 0; }
+        li { display: flex; justify-content: space-between; align-items: center; background: #f9fafc; margin: 8px 0; padding: 12px 16px; border-radius: 8px; border: 1px solid #e2e6ea; }
+        .version-info { font-size: 16px; color: #444; }
+        button { background: #e63946; border: none; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #c92c3c; }
+        form { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; margin-bottom: 10px; }
+        label { font-weight: bold; color: #555; }
+        input[type="text"], input[type="file"], select { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        .upload-btn { background: #2a9d8f; color: white; font-weight: bold; padding: 10px; border-radius: 6px; border: none; cursor: pointer; transition: background 0.2s; }
+        .delete-app-btn { width: 100%; background: #e63946; color: white; font-weight: bold; padding: 10px; border-radius: 6px; border: none; cursor: pointer; transition: background 0.2s; }
+        .upload-btn:hover { background: #c92c3c; }
+    </style>
+    <script>
+      async function deleteVersion(app, version) {
+        if (confirm("Are you sure you want to delete this version?")) {
+          await fetch(`/admin/firmware?app=${app}&version=${version}`, {
+            method: 'DELETE',
+            headers: {
+              'Authorization': `Bearer <%= token %>`
+            }
+          });
+          location.reload();
+        }
+      }
+      async function deleteApp(app) {
+        if (confirm(`Are you sure you want to delete "${app}" app and all it's versions?`)) {
+          await fetch(`/admin/app?app=${app}`, {
+            method: 'DELETE',
+            headers: {
+              'Authorization': `Bearer <%= token %>`
+            }
+          });
+          location.reload();
+        }
+      }
+      async function createApp(ev) {
+        ev.preventDefault();
+
+        const formData = new FormData(ev.target);
+        const app = formData.get("app");
+
+        await fetch(`/admin/app`, {
+          method: 'POST',
+          body: JSON.stringify({ app }),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer <%= token %>`
+          }
+        });
+
+        changeApp(app);
+      }
+      async function uploadVersion(ev) {
+        ev.preventDefault();
+
+        const formData = new FormData(ev.target);
+
+        await fetch(`/admin/firmware`, {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'Authorization': `Bearer <%= token %>`
+          }
+        });
+
+        window.location.reload();
+      }
+      function changeApp(app) {
+        window.location.href = `/admin/?app=${app}`;
+      }
+      function onAppChange(sel) {
+       changeApp(sel.value);
+      }
+    </script>
+</head>
+<body>
+<div class="container">
+    <h1>OTA Firmware Manager</h1>
+
+    <h2>Select App</h2>
+    <form>
+        <select name="app" onchange="onAppChange(this)">
+            <% apps.forEach(app => { %>
+                <option value="<%= app %>" <%= app === selectedApp ? "selected" : "" %>><%= app %></option>
+            <% }) %>
+        </select>
+    </form>
+
+    <form action="/admin/app" onsubmit="createApp(event)" method="post" style="margin-top:10px; display:flex; gap:10px;">
+        <input type="text" name="app" placeholder="New app name" required>
+        <button type="submit" class="upload-btn">Create App</button>
+    </form>
+    <button class="delete-app-btn" onclick="deleteApp('<%= selectedApp %>')">Delete App</button>
+
+    <h2>Available Versions for "<%= selectedApp %>"</h2>
+    <ul>
+        <% if (versions.length === 0) { %>
+            <li>No versions uploaded yet.</li>
+        <% } else { %>
+            <% versions.forEach(v => { %>
+                <li>
+            <span class="version-info">
+              <b>Version:</b> <%= v.version %>
+                <% if (v.from) { %> (from <%= v.from %>) <% } %>
+            </span>
+                    <button onclick="deleteVersion('<%= selectedApp %>', '<%= v.version %>')">Delete</button>
+                </li>
+            <% }) %>
+        <% } %>
+    </ul>
+
+    <h2>Upload New Firmware for "<%= selectedApp %>"</h2>
+    <form action="/admin/firmware" method="post" onsubmit="uploadVersion(event)" enctype="multipart/form-data">
+        <label for="firmware">Firmware File:</label>
+        <input type="file" id="firmware" name="firmware" accept=".bin" required>
+
+        <label for="version">Version:</label>
+        <input type="text" id="version" name="meta.version" placeholder="e.g. 1.2.0" required>
+
+        <label for="fromVersion">From Version (optional):</label>
+        <input type="text" id="fromVersion" name="meta.from" placeholder="e.g. 1.1.0">
+
+        <input type="hidden" name="app" value="<%= selectedApp %>" placeholder="e.g. 1.1.0">
+
+        <button type="submit" class="upload-btn">Upload Firmware</button>
+    </form>
+</div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+services:
+  ota:
+    build:
+      context: ./
+    container_name: ota
+    restart: always
+    expose:
+      - 3000
+    ports:
+      - 3000:3000
+    env_file:
+      - .env
+    environment:
+      - SERVER_PORT=3000
+      - FIRMWARE_DIR=/app/firmwares
+    volumes:
+      - ./firmwares:/app/firmwares:rw
